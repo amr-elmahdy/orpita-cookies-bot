@@ -11,13 +11,13 @@ async function verify(request, body, publicKey) {
   return crypto.subtle.verify("Ed25519", key, hex(sig), new TextEncoder().encode(ts + body));
 }
 
-export function pong(startedAt, now = Date.now()) {
-  return `🏓 Pong! : ${Math.max(0, Math.round(now - startedAt))}ms`;
+export function pong(startedAt, now = performance.now()) {
+  return `🏓 Pong! : ${Math.max(0, now - startedAt).toFixed(1)}ms`;
 }
 
 export default {
   async fetch(request, env) {
-    const startedAt = Date.now();
+    const startedAt = performance.now();
     if (request.method !== "POST") return new Response("Orpita Cookie Bot");
     const body = await request.text();
     if (!(await verify(request, body, env.DISCORD_PUBLIC_KEY)))
