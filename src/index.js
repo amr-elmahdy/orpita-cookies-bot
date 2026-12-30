@@ -1,6 +1,11 @@
-// Orpita Cookie Bot — step 1: /ping
+// Orpita Cookie Bot — /ping, /give, /balance
 // Discord Interactions endpoint on Cloudflare Workers (no gateway, no server).
 // Secret (Worker secret, never committed): DISCORD_PUBLIC_KEY.
+import { give, giveMessage } from "./give.js";
+import { ITEMS } from "./items.js";
+import { storeFromEnv } from "./store.js";
+export { Inventory } from "./store.js";
+
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
 
 async function verify(request, body, publicKey) {
@@ -26,6 +31,21 @@ export default {
     if (interaction.type === 1) return Response.json({ type: 1 }); // Discord ping
     if (interaction.type === 2 && interaction.data?.name === "ping")
       return Response.json({ type: 4, data: { content: pong(startedAt) } });
+    if (interaction.type === 2 && interaction.data?.name === "give") {
+      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const fromId = interaction.member?.user?.id ?? interaction.user?.id;
+      const r = await give({ store: storeFromEnv(env), fromId, toId: opts.user, itemId: opts.item ?? "cookie", quantity: opts.quantity ?? 1 });
+      return Response.json({ type: 4, data: r.ok
+        ? { content: giveMessage(fromId, opts.user, r.item, r.quantity) }
+        : { content: r.error, flags: 64 } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "balance") {
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const rows = await storeFromEnv(env).all(userId);
+      const byId = Object.fromEntries(rows.map((r) => [r.item_id, r.count]));
+      const lines = ITEMS.filter((i) => byId[i.id]).map((i) => `${i.emoji} ${i.name}: ${byId[i.id]}`);
+      return Response.json({ type: 4, data: { content: lines.length ? lines.join("\n") : "You have nothing yet.", flags: 64 } });
+    }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },
 };

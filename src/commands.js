@@ -1,3 +1,18 @@
+import { ITEMS } from "./items.js";
+
 export const commands = [
   { name: "ping", description: "Check if the bot is alive" },
+  {
+    name: "give",
+    description: "Give an item to someone",
+    options: [
+      { name: "user", description: "Who to give to", type: 6, required: true },
+      { name: "quantity", description: "How many (default 1)", type: 4, required: false, min_value: 1 },
+      {
+        name: "item", description: "Which item (default Cookie)", type: 3, required: false,
+        choices: ITEMS.map((i) => ({ name: `${i.emoji} ${i.name}`, value: i.id })),
+      },
+    ],
+  },
+  { name: "balance", description: "See what you have" },
 ];
