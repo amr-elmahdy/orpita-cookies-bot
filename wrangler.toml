@@ -1,3 +1,6 @@
 name = "orpita-cookie-bot"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
+
+[vars]
+DISCORD_PUBLIC_KEY = "f0dbb34d76e2ad2609202679aa3b27edfd1a79b20a9709f00e63d149a998904f"
