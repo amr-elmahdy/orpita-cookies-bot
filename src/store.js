@@ -135,6 +135,17 @@ export class Inventory {
     this.sql.exec("INSERT INTO reaction_counts (message_id,count) VALUES (?,1) ON CONFLICT(message_id) DO UPDATE SET count=count+1", messageId);
     return [...this.sql.exec("SELECT count FROM reaction_counts WHERE message_id=?", messageId)][0].count;
   }
+  async dropTick() {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS drop_state (id INTEGER PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL DEFAULT 300)");
+    this.sql.exec("INSERT OR IGNORE INTO drop_state (id,count,next_at) VALUES (1,0,?)", 200 + Math.floor(Math.random() * 301));
+    this.sql.exec("UPDATE drop_state SET count=count+1 WHERE id=1");
+    const row = [...this.sql.exec("SELECT count,next_at FROM drop_state WHERE id=1")][0];
+    if (row.count >= row.next_at) {
+      this.sql.exec("UPDATE drop_state SET count=0,next_at=? WHERE id=1", 200 + Math.floor(Math.random() * 301));
+      return true;
+    }
+    return false;
+  }
   async all(userId) {
     return [...this.sql.exec("SELECT item_id, count FROM inventory WHERE user_id=? AND count>0", userId)];
   }
@@ -161,6 +172,8 @@ export function storeFromEnv(env) {
     clearCollection: (u, y) => stub.clearCollection(u, y),
     allCollections: () => stub.allCollections(),
     allBirthdays: () => stub.allBirthdays(),
+    dropTick: () => stub.dropTick(),
+    claimOnce: (u, k) => stub.claimOnce(u, k),
     setPinnedBirthday: (u, m) => stub.setPinnedBirthday(u, m),
     all: (u) => stub.all(u),
     getDaily: (u) => stub.getDaily(u),

@@ -71,6 +71,17 @@ export class Gateway {
       await this.api(`/channels/${CHANNELS.introduce}/messages`,
         { content: `🎉 <@${uid}> introduced themselves and got 50 🍪! New here? Introduce yourself too!` });
     }
+    // Random drop every 200-500 messages; steep rarity curve.
+    const drop = await store.dropTick();
+    if (drop) {
+      const roll = Math.random();
+      const item = roll < 0.005 ? "tea" : roll < 0.05 ? "milk" : "cookie";
+      const emoji = { cookie: "🍪", milk: "🥛", tea: "🍵" }[item];
+      await this.api(`/channels/${msg.channel_id}/messages`, {
+        content: `🎁 A wild ${emoji} ${item} dropped! First to grab it wins!`,
+        components: [{ type: 1, components: [{ type: 2, style: 3, label: `Grab ${emoji}`, custom_id: `drop:${item}:${Date.now()}` }] }],
+      });
+    }
     if (msg.attachments?.length && await store.claimDaily(uid, "showcase")) {
       await store.add(uid, "milk", 1, true);
       await this.dm(uid, "🥛 You earned Milk for sharing your work!");

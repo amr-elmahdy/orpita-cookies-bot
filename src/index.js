@@ -191,6 +191,15 @@ export default {
       if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
       return Response.json({ type: 7, data: { embeds: [collectionEmbed(toId, r.total)], components: collectionButtons(toId) } });
     }
+    if (interaction.type === 3 && interaction.data?.custom_id?.startsWith("drop:")) {
+      const [, item, dropId] = interaction.data.custom_id.split(":");
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const store = storeFromEnv(env);
+      const won = await store.claimOnce("drop", dropId);
+      if (!won) return Response.json({ type: 4, data: { content: "⚠️ Too late, someone grabbed it!", flags: 64 } });
+      await store.add(userId, item, 1, true);
+      return Response.json({ type: 7, data: { content: `🎁 <@${userId}> grabbed the ${item}!`, components: [] } });
+    }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },
 };
