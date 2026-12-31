@@ -13,7 +13,7 @@ import { profileEmbed } from "./profile.js";
 import { craft, sell, shopMessage } from "./shop.js";
 import { steal } from "./steal.js";
 import { contribute, settleCollection, isCollectionDay, collectionEmbed, collectionButtons } from "./birthday.js";
-import { grant } from "./grant.js";
+import { grant, deduct } from "./grant.js";
 export { Inventory } from "./store.js";
 
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
@@ -219,17 +219,40 @@ export default {
         toId: opts.user, itemId: opts.item, quantity: opts.quantity ?? 1, reason: opts.reason, today: cairoDate() });
       if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
       const announcement = `${squid.grant()}\n🏆 <@${userId}> granted ${r.quantity} ${r.item.emoji} ${r.item.name} to <@${opts.user}> — ${r.reason}`;
+      const logLine = `\`[${new Date().toISOString()}] GRANT by=${userId} to=${opts.user} item=${r.item.id} qty=${r.quantity} silent=${!!opts.silent} reason="${r.reason}"\``;
       if (env.DISCORD_BOT_TOKEN) {
-        for (const channel of [env.BOT_ANNOUNCEMENTS_CHANNEL, "1587677567748669490"]) {
+        const targets = opts.silent ? ["1587677567748669490"] : [env.BOT_ANNOUNCEMENTS_CHANNEL];
+        for (const channel of targets) {
           if (!channel) continue;
           await fetch(`https://discord.com/api/v10/channels/${channel}/messages`, {
             method: "POST",
             headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ content: announcement }),
+            body: JSON.stringify({ content: channel === "1587677567748669490" ? logLine : announcement }),
           }).catch(() => {});
         }
+        if (!opts.silent) await fetch("https://discord.com/api/v10/channels/1587677567748669490/messages", {
+          method: "POST",
+          headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ content: logLine }),
+        }).catch(() => {});
       }
-      return Response.json({ type: 4, data: { content: announcement } });
+      const inAnnouncements = interaction.channel_id === env.BOT_ANNOUNCEMENTS_CHANNEL;
+      return Response.json({ type: 4, data: inAnnouncements && !opts.silent
+        ? { content: announcement }
+        : { content: opts.silent ? "🤫 Done silently. Logged in moderation-log." : "🏆 Granted! Announced in bot-announcements.", flags: 64 } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "deduct") {
+      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const r = await deduct({ store: storeFromEnv(env), memberRoles: interaction.member?.roles ?? [],
+        toId: opts.user, itemId: opts.item, quantity: opts.quantity ?? 1, reason: opts.reason });
+      if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
+      if (env.DISCORD_BOT_TOKEN) await fetch("https://discord.com/api/v10/channels/1587677567748669490/messages", {
+        method: "POST",
+        headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ content: `\`[${new Date().toISOString()}] DEDUCT by=${userId} from=${opts.user} item=${r.item.id} qty=${r.quantity} reason="${r.reason}"\`` }),
+      }).catch(() => {});
+      return Response.json({ type: 4, data: { content: `🦑 Deducted ${r.quantity} ${r.item.emoji} ${r.item.name} from <@${opts.user}>.`, flags: 64 } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },

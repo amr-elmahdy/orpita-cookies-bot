@@ -23,3 +23,16 @@ export async function grant({ store, fromId, memberRoles, toId, itemId, quantity
   await store.add(toId, itemId, quantity, true);
   return { ok: true, item, quantity, tier, reason };
 }
+
+export async function deduct({ store, memberRoles, toId, itemId, quantity = 1, reason }) {
+  const tier = GRANT_ROLES.find((r) => memberRoles.includes(r.roleId));
+  if (!tier) return { ok: false, error: "⚠️ Only board members can deduct." };
+  const item = itemById(itemId);
+  if (!item) return { ok: false, error: "⚠️ Unknown item." };
+  if (!reason?.trim()) return { ok: false, error: "⚠️ A reason is required." };
+  const have = await store.getCount(toId, itemId);
+  const take = Math.min(have, quantity);
+  if (take <= 0) return { ok: false, error: "⚠️ They don't have that item." };
+  await store.add(toId, itemId, -take, false);
+  return { ok: true, item, quantity: take, tier, reason };
+}
