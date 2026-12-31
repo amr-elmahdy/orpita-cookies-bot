@@ -16,7 +16,9 @@ export const commands = [
   },
   { name: "balance", description: "See what you have" },
   { name: "daily", description: "Claim your daily cookies" },
-  { name: "leaderboard", description: "Weekly leaderboard" },
+  { name: "leaderboard", description: "Weekly leaderboard", options: [
+    { name: "private", description: "Board only: show only to you", type: 5, required: false },
+  ] },
   { name: "shop", description: "Buy and sell items", options: [
     { name: "action", description: "What to do", type: 3, required: false, choices: [
       { name: "buy", value: "buy" }, { name: "sell", value: "sell" },

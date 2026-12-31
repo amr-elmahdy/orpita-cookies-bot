@@ -135,7 +135,10 @@ export default {
       const store = storeFromEnv(env);
       const { start, end } = weekWindow();
       const ranked = rankWeekly(await store.ledgerBetween(start, end));
-      return Response.json({ type: 4, data: { content: leaderboardMessage(ranked, userId) } });
+      const lopts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const isBoard = GRANT_ROLES.some((r) => (interaction.member?.roles ?? []).includes(r.roleId));
+      return Response.json({ type: 4, data: { content: leaderboardMessage(ranked, userId),
+        ...(lopts.private && isBoard ? { flags: 64 } : {}) } });
     }
     if (interaction.type === 2 && interaction.data?.name === "profile") {
       const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
