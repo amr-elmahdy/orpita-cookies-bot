@@ -17,6 +17,14 @@ export const commands = [
   { name: "balance", description: "See what you have" },
   { name: "daily", description: "Claim your daily cookies" },
   { name: "leaderboard", description: "Weekly leaderboard" },
+  { name: "shop", description: "Craft and sell items", options: [
+    { name: "action", description: "What to do", type: 3, required: false, choices: [
+      { name: "craft", value: "craft" }, { name: "sell", value: "sell" },
+    ] },
+    { name: "item", description: "Which item", type: 3, required: false,
+      choices: ITEMS.map((i) => ({ name: `${i.emoji} ${i.name}`, value: i.id })) },
+    { name: "quantity", description: "How many (default 1)", type: 4, required: false, min_value: 1 },
+  ] },
   { name: "profile", description: "See a profile", options: [
     { name: "user", description: "Whose profile (default yours)", type: 6, required: false },
   ] },
