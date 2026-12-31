@@ -46,15 +46,8 @@ export const commands = [
     { name: "item", description: "Which item", type: 3, required: true,
       choices: ITEMS.filter((i) => !i.birthday).map((i) => ({ name: `${i.emoji} ${i.name} — ${i.value}`, value: i.id })) },
     { name: "reason", description: "Why", type: 3, required: true },
-    { name: "quantity", description: "How many", type: 4, required: false, min_value: 1, max_value: 100 },
+    { name: "quantity", description: "How many (negative = deduct, silent)", type: 4, required: false, min_value: -100, max_value: 100 },
     { name: "silent", description: "No announcement, moderation log only", type: 5, required: false },
-  ] },
-  { name: "deduct", description: "Board: deduct an item", options: [
-    { name: "user", description: "Who loses it", type: 6, required: true },
-    { name: "item", description: "Which item", type: 3, required: true,
-      choices: ITEMS.map((i) => ({ name: `${i.emoji} ${i.name} — ${i.value}`, value: i.id })) },
-    { name: "reason", description: "Why", type: 3, required: true },
-    { name: "quantity", description: "How many", type: 4, required: false, min_value: 1, max_value: 100 },
   ] },
   { name: "drop", description: "Board: drop a cookie here", options: [
     { name: "item", description: "Which item (default Cookie)", type: 3, required: false,

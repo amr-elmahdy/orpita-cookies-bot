@@ -215,8 +215,20 @@ export default {
     if (interaction.type === 2 && interaction.data?.name === "grant") {
       const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
       const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const qty = opts.quantity ?? 1;
+      if (qty < 0) {
+        const d = await deduct({ store: storeFromEnv(env), memberRoles: interaction.member?.roles ?? [],
+          toId: opts.user, itemId: opts.item, quantity: -qty, reason: opts.reason });
+        if (!d.ok) return Response.json({ type: 4, data: { content: d.error, flags: 64 } });
+        if (env.DISCORD_BOT_TOKEN) await fetch("https://discord.com/api/v10/channels/1587677567748669490/messages", {
+          method: "POST",
+          headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ content: `\`[${new Date().toISOString()}] DEDUCT by=${userId} from=${opts.user} item=${d.item.id} qty=${d.quantity} reason="${d.reason}"\`` }),
+        }).catch(() => {});
+        return Response.json({ type: 4, data: { content: `🦑 Deducted ${d.quantity} ${d.item.emoji} ${d.item.name} from <@${opts.user}>.`, flags: 64 } });
+      }
       const r = await grant({ store: storeFromEnv(env), fromId: userId, memberRoles: interaction.member?.roles ?? [],
-        toId: opts.user, itemId: opts.item, quantity: opts.quantity ?? 1, reason: opts.reason, today: cairoDate() });
+        toId: opts.user, itemId: opts.item, quantity: qty, reason: opts.reason, today: cairoDate() });
       if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
       const announcement = `${squid.grant()}\n🏆 <@${userId}> granted ${r.quantity} ${r.item.emoji} ${r.item.name} to <@${opts.user}> — ${r.reason}`;
       const logLine = `\`[${new Date().toISOString()}] GRANT by=${userId} to=${opts.user} item=${r.item.id} qty=${r.quantity} silent=${!!opts.silent} reason="${r.reason}"\``;
@@ -240,19 +252,6 @@ export default {
       return Response.json({ type: 4, data: inAnnouncements && !opts.silent
         ? { content: announcement }
         : { content: opts.silent ? "🤫 Done silently. Logged in moderation-log." : "🏆 Granted! Announced in bot-announcements.", flags: 64 } });
-    }
-    if (interaction.type === 2 && interaction.data?.name === "deduct") {
-      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
-      const userId = interaction.member?.user?.id ?? interaction.user?.id;
-      const r = await deduct({ store: storeFromEnv(env), memberRoles: interaction.member?.roles ?? [],
-        toId: opts.user, itemId: opts.item, quantity: opts.quantity ?? 1, reason: opts.reason });
-      if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
-      if (env.DISCORD_BOT_TOKEN) await fetch("https://discord.com/api/v10/channels/1587677567748669490/messages", {
-        method: "POST",
-        headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ content: `\`[${new Date().toISOString()}] DEDUCT by=${userId} from=${opts.user} item=${r.item.id} qty=${r.quantity} reason="${r.reason}"\`` }),
-      }).catch(() => {});
-      return Response.json({ type: 4, data: { content: `🦑 Deducted ${r.quantity} ${r.item.emoji} ${r.item.name} from <@${opts.user}>.`, flags: 64 } });
     }
     if (interaction.type === 2 && interaction.data?.name === "drop") {
       const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
