@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 // Inventory stored in a Durable Object (SQLite-backed, free plan).
 export class Inventory extends DurableObject {
-  constructor(state) {
+  constructor(ctx, env) { super(ctx, env); const state = ctx;
     this.sql = state.storage.sql;
     this.sql.exec(
       "CREATE TABLE IF NOT EXISTS inventory (user_id TEXT, item_id TEXT, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, item_id))"
