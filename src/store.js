@@ -146,6 +146,13 @@ export class Inventory {
     }
     return false;
   }
+  async grantUsedToday(userId, day) {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS grants (user_id TEXT, day TEXT, total INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id,day))");
+    return [...this.sql.exec("SELECT total FROM grants WHERE user_id=? AND day=?", userId, day)][0]?.total ?? 0;
+  }
+  async recordGrant(userId, day, amount) {
+    this.sql.exec("INSERT INTO grants (user_id,day,total) VALUES (?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET total=total+excluded.total", userId, day, amount);
+  }
   async all(userId) {
     return [...this.sql.exec("SELECT item_id, count FROM inventory WHERE user_id=? AND count>0", userId)];
   }
@@ -174,6 +181,8 @@ export function storeFromEnv(env) {
     allBirthdays: () => stub.allBirthdays(),
     dropTick: () => stub.dropTick(),
     claimOnce: (u, k) => stub.claimOnce(u, k),
+    grantUsedToday: (u, d) => stub.grantUsedToday(u, d),
+    recordGrant: (u, d, a) => stub.recordGrant(u, d, a),
     setPinnedBirthday: (u, m) => stub.setPinnedBirthday(u, m),
     all: (u) => stub.all(u),
     getDaily: (u) => stub.getDaily(u),

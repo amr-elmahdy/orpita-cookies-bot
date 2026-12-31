@@ -10,6 +10,7 @@ import { profileEmbed } from "./profile.js";
 import { craft, sell, shopMessage } from "./shop.js";
 import { steal } from "./steal.js";
 import { contribute, settleCollection, isCollectionDay, collectionEmbed, collectionButtons } from "./birthday.js";
+import { grant } from "./grant.js";
 export { Inventory } from "./store.js";
 
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
@@ -199,6 +200,14 @@ export default {
       if (!won) return Response.json({ type: 4, data: { content: "⚠️ Too late, someone grabbed it!", flags: 64 } });
       await store.add(userId, item, 1, true);
       return Response.json({ type: 7, data: { content: `🎁 <@${userId}> grabbed the ${item}!`, components: [] } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "grant") {
+      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const r = await grant({ store: storeFromEnv(env), fromId: userId, memberRoles: interaction.member?.roles ?? [],
+        toId: opts.user, itemId: opts.item, quantity: opts.quantity ?? 1, reason: opts.reason, today: cairoDate() });
+      if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
+      return Response.json({ type: 4, data: { content: `🏆 <@${userId}> granted ${r.quantity} ${r.item.emoji} ${r.item.name} to <@${opts.user}> — ${r.reason}` } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },

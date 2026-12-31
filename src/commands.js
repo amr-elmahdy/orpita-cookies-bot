@@ -41,6 +41,13 @@ export const commands = [
       { name: "🧁 Cupcake — 50", value: "cupcake" }, { name: "🍰 Cake Slice — 100", value: "cake_slice" },
     ] },
   ] },
+  { name: "grant", description: "Board: grant a reward", options: [
+    { name: "user", description: "Who gets it", type: 6, required: true },
+    { name: "item", description: "Which item", type: 3, required: true,
+      choices: ITEMS.filter((i) => !i.birthday).map((i) => ({ name: `${i.emoji} ${i.name} — ${i.value}`, value: i.id })) },
+    { name: "reason", description: "Why", type: 3, required: true },
+    { name: "quantity", description: "How many", type: 4, required: false, min_value: 1, max_value: 100 },
+  ] },
   { name: "profile", description: "See a profile", options: [
     { name: "user", description: "Whose profile (default yours)", type: 6, required: false },
   ] },
