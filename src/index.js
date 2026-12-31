@@ -4,6 +4,7 @@
 import { give, giveMessage } from "./give.js";
 import { ITEMS } from "./items.js";
 import { storeFromEnv } from "./store.js";
+import { claimDaily, cairoDate } from "./daily.js";
 export { Inventory } from "./store.js";
 
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
@@ -45,6 +46,15 @@ export default {
       const byId = Object.fromEntries(rows.map((r) => [r.item_id, r.count]));
       const lines = ITEMS.filter((i) => byId[i.id]).map((i) => `${i.emoji} ${i.name}: ${byId[i.id]}`);
       return Response.json({ type: 4, data: { content: lines.length ? lines.join("\n") : "You have nothing yet.", flags: 64 } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "daily") {
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const store = storeFromEnv(env);
+      const r = claimDaily(await store.getDaily(userId), cairoDate());
+      if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
+      await store.setDaily(userId, r.streak, r.lastClaim);
+      await store.add(userId, "cookie", r.cookies);
+      return Response.json({ type: 4, data: { content: `<@${userId}> claimed ${r.cookies} 🍪 Cookie${r.cookies > 1 ? "s" : ""}! Streak: ${r.streak} day${r.streak > 1 ? "s" : ""} 🔥` } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },
