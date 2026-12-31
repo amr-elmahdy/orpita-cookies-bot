@@ -8,16 +8,34 @@ export class Inventory {
     this.sql.exec(
       "CREATE TABLE IF NOT EXISTS daily (user_id TEXT PRIMARY KEY, streak INTEGER NOT NULL, last_claim TEXT NOT NULL)"
     );
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS ledger (user_id TEXT, item_id TEXT, delta INTEGER, at INTEGER)"
+    );
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS payouts (week_start INTEGER PRIMARY KEY, done_at INTEGER)"
+    );
   }
   async getCount(userId, itemId) {
     const rows = [...this.sql.exec("SELECT count FROM inventory WHERE user_id=? AND item_id=?", userId, itemId)];
     return rows[0]?.count ?? 0;
   }
-  async add(userId, itemId, delta) {
+  async add(userId, itemId, delta, countWeekly = true) {
     this.sql.exec(
       "INSERT INTO inventory (user_id,item_id,count) VALUES (?,?,?) ON CONFLICT(user_id,item_id) DO UPDATE SET count=count+excluded.count",
       userId, itemId, delta
     );
+    if (countWeekly) {
+      this.sql.exec("INSERT INTO ledger (user_id,item_id,delta,at) VALUES (?,?,?,?)", userId, itemId, delta, Date.now());
+    }
+  }
+  async ledgerBetween(start, end) {
+    return [...this.sql.exec("SELECT user_id, item_id, delta FROM ledger WHERE at>=? AND at<?", start, end)];
+  }
+  async markPayout(weekStart) {
+    const rows = [...this.sql.exec("SELECT week_start FROM payouts WHERE week_start=?", weekStart)];
+    if (rows.length) return false;
+    this.sql.exec("INSERT INTO payouts (week_start,done_at) VALUES (?,?)", weekStart, Date.now());
+    return true;
   }
   async getDaily(userId) {
     const rows = [...this.sql.exec("SELECT streak, last_claim FROM daily WHERE user_id=?", userId)];
@@ -38,7 +56,9 @@ export function storeFromEnv(env) {
   const stub = env.INVENTORY.get(env.INVENTORY.idFromName("global"));
   return {
     getCount: (u, i) => stub.getCount(u, i),
-    add: (u, i, d) => stub.add(u, i, d),
+    add: (u, i, d, w) => stub.add(u, i, d, w),
+    ledgerBetween: (a, b) => stub.ledgerBetween(a, b),
+    markPayout: (w) => stub.markPayout(w),
     all: (u) => stub.all(u),
     getDaily: (u) => stub.getDaily(u),
     setDaily: (u, s, d) => stub.setDaily(u, s, d),

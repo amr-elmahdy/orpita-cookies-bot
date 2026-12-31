@@ -12,3 +12,6 @@ class_name = "Inventory"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Inventory"]
+
+[triggers]
+crons = ["0 18 * * 4", "0 19 * * 4"]

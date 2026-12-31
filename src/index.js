@@ -5,6 +5,7 @@ import { give, giveMessage } from "./give.js";
 import { ITEMS } from "./items.js";
 import { storeFromEnv } from "./store.js";
 import { claimDaily, cairoDate } from "./daily.js";
+import { rankWeekly, leaderboardMessage, weekWindow, isPayoutTime, WEEKLY_REWARDS } from "./leaderboard.js";
 export { Inventory } from "./store.js";
 
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
@@ -22,6 +23,18 @@ export function pong(startedAt, now = performance.now()) {
 }
 
 export default {
+  async scheduled(event, env) {
+    const now = new Date(event.scheduledTime);
+    if (!isPayoutTime(now)) return;
+    const store = storeFromEnv(env);
+    const { start, end } = weekWindow(new Date(now.getTime() - 60000));
+    if (!(await store.markPayout(start))) return;
+    const ranked = rankWeekly(await store.ledgerBetween(start, end));
+    for (let i = 0; i < Math.min(10, ranked.length); i++) {
+      const r = WEEKLY_REWARDS[i];
+      await store.add(ranked[i].userId, r.item, r.count, false);
+    }
+  },
   async fetch(request, env) {
     const startedAt = performance.now();
     if (request.method !== "POST") return new Response("Orpita Cookie Bot");
@@ -55,6 +68,13 @@ export default {
       await store.setDaily(userId, r.streak, r.lastClaim);
       await store.add(userId, "cookie", r.cookies);
       return Response.json({ type: 4, data: { content: `<@${userId}> claimed ${r.cookies} 🍪 Cookie${r.cookies > 1 ? "s" : ""}! Streak: ${r.streak} day${r.streak > 1 ? "s" : ""} 🔥` } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "leaderboard") {
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const store = storeFromEnv(env);
+      const { start, end } = weekWindow();
+      const ranked = rankWeekly(await store.ledgerBetween(start, end));
+      return Response.json({ type: 4, data: { content: leaderboardMessage(ranked, userId) } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },
