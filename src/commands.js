@@ -56,6 +56,13 @@ export const commands = [
     { name: "reason", description: "Why", type: 3, required: true },
     { name: "quantity", description: "How many", type: 4, required: false, min_value: 1, max_value: 100 },
   ] },
+  { name: "drop", description: "Board: drop a cookie here", options: [
+    { name: "item", description: "Which item (default Cookie)", type: 3, required: false,
+      choices: ITEMS.filter((i) => !i.birthday).map((i) => ({ name: `${i.emoji} ${i.name}`, value: i.id })) },
+  ] },
+  { name: "wipe-data", description: "Founder only: wipe ALL bot data", options: [
+    { name: "password", description: "Type the confirmation password", type: 3, required: true },
+  ] },
   { name: "profile", description: "See a profile", options: [
     { name: "user", description: "Whose profile (default yours)", type: 6, required: false },
   ] },

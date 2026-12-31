@@ -13,7 +13,7 @@ import { profileEmbed } from "./profile.js";
 import { craft, sell, shopMessage } from "./shop.js";
 import { steal } from "./steal.js";
 import { contribute, settleCollection, isCollectionDay, collectionEmbed, collectionButtons } from "./birthday.js";
-import { grant, deduct } from "./grant.js";
+import { grant, deduct, GRANT_ROLES } from "./grant.js";
 export { Inventory } from "./store.js";
 
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
@@ -253,6 +253,32 @@ export default {
         body: JSON.stringify({ content: `\`[${new Date().toISOString()}] DEDUCT by=${userId} from=${opts.user} item=${r.item.id} qty=${r.quantity} reason="${r.reason}"\`` }),
       }).catch(() => {});
       return Response.json({ type: 4, data: { content: `🦑 Deducted ${r.quantity} ${r.item.emoji} ${r.item.name} from <@${opts.user}>.`, flags: 64 } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "drop") {
+      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const roles = interaction.member?.roles ?? [];
+      if (!GRANT_ROLES.some((r) => roles.includes(r.roleId)))
+        return Response.json({ type: 4, data: { content: "⚠️ Only board members can drop.", flags: 64 } });
+      const item = ITEMS.find((i) => i.id === (opts.item ?? "cookie"));
+      return Response.json({ type: 4, data: {
+        content: `${squid.drop()}\n🎁 A wild ${item.emoji} ${item.name} dropped! First to grab it wins!`,
+        components: [{ type: 1, components: [{ type: 2, style: 3, label: `Grab ${item.emoji}`, custom_id: `drop:${item.id}:${Date.now()}` }] }],
+      } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "wipe-data") {
+      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      if (userId !== "1182608646455177287")
+        return Response.json({ type: 4, data: { content: "⚠️ Founder only.", flags: 64 } });
+      if (opts.password !== env.WIPE_PASSWORD || !env.WIPE_PASSWORD)
+        return Response.json({ type: 4, data: { content: "⚠️ Wrong password. Nothing was wiped.", flags: 64 } });
+      await storeFromEnv(env).wipeAll();
+      if (env.DISCORD_BOT_TOKEN) await fetch("https://discord.com/api/v10/channels/1587677567748669490/messages", {
+        method: "POST",
+        headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ content: `\`[${new Date().toISOString()}] WIPE_ALL by=${userId}\`` }),
+      }).catch(() => {});
+      return Response.json({ type: 4, data: { content: "🦑 All data wiped. Fresh start!", flags: 64 } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },

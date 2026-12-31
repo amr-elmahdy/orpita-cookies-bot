@@ -31,6 +31,11 @@ export class Inventory extends DurableObject {
       "CREATE TABLE IF NOT EXISTS collections (user_id TEXT, year TEXT, total INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, year))"
     );
   }
+  async wipeAll() {
+    for (const t of ["inventory","daily","ledger","payouts","stats","steal_attempts","protection","birthdays","collections","pinned_birthdays","activity","claims","reaction_counts","drop_state","grants"]) {
+      try { this.sql.exec(`DELETE FROM ${t}`); } catch {}
+    }
+  }
   async getCount(userId, itemId) {
     const rows = [...this.sql.exec("SELECT count FROM inventory WHERE user_id=? AND item_id=?", userId, itemId)];
     return rows[0]?.count ?? 0;
@@ -163,6 +168,7 @@ export function storeFromEnv(env) {
   const stub = env.INVENTORY.get(env.INVENTORY.idFromName("global"));
   return {
     getCount: (u, i) => stub.getCount(u, i),
+    wipeAll: () => stub.wipeAll(),
     add: (u, i, d, w) => stub.add(u, i, d, w),
     ledgerBetween: (a, b) => stub.ledgerBetween(a, b),
     markPayout: (w) => stub.markPayout(w),
