@@ -29,6 +29,7 @@ export function pong(startedAt, now = performance.now()) {
 export default {
   async scheduled(event, env) {
     const now = new Date(event.scheduledTime);
+    const store0 = storeFromEnv(env);
     // Post birthday collection interfaces the day before, pinned.
     if (env.DISCORD_BOT_TOKEN && env.BOT_ANNOUNCEMENTS_CHANNEL) {
       const tomorrow = cairoDate(new Date(now.getTime() + 86400000));
@@ -50,7 +51,6 @@ export default {
     }
     // Settle birthday collections the day after the birthday.
     const today = cairoDate(now);
-    const store0 = storeFromEnv(env);
     for (const c of await store0.allCollections()) {
       if (!isCollectionDay(c.month_day, today)) {
         await settleCollection({ store: store0, userId: c.user_id, year: c.year });
@@ -61,9 +61,18 @@ export default {
     const { start, end } = weekWindow(new Date(now.getTime() - 60000));
     if (!(await store.markPayout(start))) return;
     const ranked = rankWeekly(await store.ledgerBetween(start, end));
+    const winners = [];
     for (let i = 0; i < Math.min(10, ranked.length); i++) {
       const r = WEEKLY_REWARDS[i];
       await store.add(ranked[i].userId, r.item, r.count, false);
+      winners.push(`${["🥇","🥈","🥉"][i] ?? `#${i + 1}`} <@${ranked[i].userId}> — ${r.count} ${r.item}`);
+    }
+    if (env.DISCORD_BOT_TOKEN && env.BOT_ANNOUNCEMENTS_CHANNEL && winners.length) {
+      await fetch(`https://discord.com/api/v10/channels/${env.BOT_ANNOUNCEMENTS_CHANNEL}/messages`, {
+        method: "POST",
+        headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ embeds: [{ title: "🏆 Weekly Leaderboard Winners", description: winners.join("\n"), color: 0xf59e0b }] }),
+      }).catch(() => {});
     }
   },
   async fetch(request, env) {
