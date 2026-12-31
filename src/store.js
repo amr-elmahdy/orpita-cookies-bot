@@ -107,6 +107,13 @@ export class Inventory {
   async allCollections() {
     return [...this.sql.exec("SELECT c.user_id, c.year, c.total, b.month_day FROM collections c JOIN birthdays b ON b.user_id=c.user_id")];
   }
+  async allBirthdays() {
+    return [...this.sql.exec("SELECT user_id, month_day FROM birthdays")];
+  }
+  async setPinnedBirthday(userId, messageId) {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pinned_birthdays (user_id TEXT PRIMARY KEY, message_id TEXT)");
+    this.sql.exec("INSERT INTO pinned_birthdays (user_id,message_id) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET message_id=excluded.message_id", userId, messageId);
+  }
   async all(userId) {
     return [...this.sql.exec("SELECT item_id, count FROM inventory WHERE user_id=? AND count>0", userId)];
   }
@@ -132,6 +139,8 @@ export function storeFromEnv(env) {
     getCollection: (u, y) => stub.getCollection(u, y),
     clearCollection: (u, y) => stub.clearCollection(u, y),
     allCollections: () => stub.allCollections(),
+    allBirthdays: () => stub.allBirthdays(),
+    setPinnedBirthday: (u, m) => stub.setPinnedBirthday(u, m),
     all: (u) => stub.all(u),
     getDaily: (u) => stub.getDaily(u),
     setDaily: (u, s, d) => stub.setDaily(u, s, d),

@@ -29,6 +29,25 @@ export function pong(startedAt, now = performance.now()) {
 export default {
   async scheduled(event, env) {
     const now = new Date(event.scheduledTime);
+    // Post birthday collection interfaces the day before, pinned.
+    if (env.DISCORD_BOT_TOKEN && env.BOT_ANNOUNCEMENTS_CHANNEL) {
+      const tomorrow = cairoDate(new Date(now.getTime() + 86400000));
+      for (const b of await store0.allBirthdays()) {
+        if (isCollectionDay(b.month_day, tomorrow) && b.month_day !== tomorrow.slice(5)) {
+          const msg = await fetch(`https://discord.com/api/v10/channels/${env.BOT_ANNOUNCEMENTS_CHANNEL}/messages`, {
+            method: "POST",
+            headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ embeds: [collectionEmbed(b.user_id, 0)], components: collectionButtons(b.user_id) }),
+          }).then((r) => r.json()).catch(() => null);
+          if (msg?.id) {
+            await fetch(`https://discord.com/api/v10/channels/${env.BOT_ANNOUNCEMENTS_CHANNEL}/pins/${msg.id}`, {
+              method: "PUT", headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+            }).catch(() => {});
+            await store0.setPinnedBirthday(b.user_id, msg.id);
+          }
+        }
+      }
+    }
     // Settle birthday collections the day after the birthday.
     const today = cairoDate(now);
     const store0 = storeFromEnv(env);
