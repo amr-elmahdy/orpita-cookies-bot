@@ -31,6 +31,15 @@ export { Gateway } from "./gateway.js";
 export default {
   async scheduled(event, env) {
     const now = new Date(event.scheduledTime);
+    // Keep slash commands registered (token lives only in the Worker).
+    if (env.DISCORD_BOT_TOKEN) {
+      const { commands } = await import("./commands.js");
+      await fetch("https://discord.com/api/v10/applications/1587924522160627855/commands", {
+        method: "PUT",
+        headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify(commands),
+      }).catch(() => {});
+    }
     // Keep the persistent gateway alive.
     const gw = env.GATEWAY.get(env.GATEWAY.idFromName("global"));
     await gw.fetch("https://gateway/connect").catch(() => {});
