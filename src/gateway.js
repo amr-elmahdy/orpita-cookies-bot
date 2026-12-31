@@ -69,6 +69,9 @@ export class Gateway extends DurableObject {
     }
     if (msg.channel_id === CHANNELS.introduce && await store.claimOnce(uid, "introduce")) {
       await store.add(uid, "cookie", 50, true);
+      await fetch(`https://discord.com/api/v10/guilds/${msg.guild_id}/members/${uid}/roles/1587677574161506397`, {
+        method: "PUT", headers: { Authorization: `Bot ${this.env.DISCORD_BOT_TOKEN}` },
+      }).catch(() => {});
       await this.api(`/channels/${CHANNELS.introduce}/messages`,
         { content: `🎉 <@${uid}> introduced themselves and got 50 🍪! New here? Introduce yourself too!` });
     }
