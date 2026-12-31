@@ -217,7 +217,18 @@ export default {
       const r = await grant({ store: storeFromEnv(env), fromId: userId, memberRoles: interaction.member?.roles ?? [],
         toId: opts.user, itemId: opts.item, quantity: opts.quantity ?? 1, reason: opts.reason, today: cairoDate() });
       if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
-      return Response.json({ type: 4, data: { content: `🏆 <@${userId}> granted ${r.quantity} ${r.item.emoji} ${r.item.name} to <@${opts.user}> — ${r.reason}` } });
+      const announcement = `🏆 <@${userId}> granted ${r.quantity} ${r.item.emoji} ${r.item.name} to <@${opts.user}> — ${r.reason}`;
+      if (env.DISCORD_BOT_TOKEN) {
+        for (const channel of [env.BOT_ANNOUNCEMENTS_CHANNEL, "1587677567748669490"]) {
+          if (!channel) continue;
+          await fetch(`https://discord.com/api/v10/channels/${channel}/messages`, {
+            method: "POST",
+            headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ content: announcement }),
+          }).catch(() => {});
+        }
+      }
+      return Response.json({ type: 4, data: { content: announcement } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },
