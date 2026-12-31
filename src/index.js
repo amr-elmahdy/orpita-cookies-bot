@@ -1,4 +1,5 @@
 import { squid } from "./personality.js";
+import { ensureIdentity } from "./identity.js";
 import { pong } from "./pong.js";
 // Orpita Cookie Bot — /ping, /give, /balance
 // Discord Interactions endpoint on Cloudflare Workers (no gateway, no server).
@@ -43,6 +44,7 @@ export default {
     const gw = env.GATEWAY.get(env.GATEWAY.idFromName("global"));
     await gw.fetch("https://gateway/connect").catch(() => {});
     const store0 = storeFromEnv(env);
+    if (env.DISCORD_BOT_TOKEN) await ensureIdentity(env, store0).catch(() => {});
     // Post birthday collection interfaces the day before, pinned.
     if (env.DISCORD_BOT_TOKEN && env.BOT_ANNOUNCEMENTS_CHANNEL) {
       const tomorrow = cairoDate(new Date(now.getTime() + 86400000));
