@@ -48,7 +48,8 @@ export default {
     if (env.DISCORD_BOT_TOKEN && env.BOT_ANNOUNCEMENTS_CHANNEL) {
       const tomorrow = cairoDate(new Date(now.getTime() + 86400000));
       for (const b of await store0.allBirthdays()) {
-        if (isCollectionDay(b.month_day, tomorrow) && b.month_day !== tomorrow.slice(5)) {
+        if (isCollectionDay(b.month_day, tomorrow) && b.month_day !== tomorrow.slice(5)
+            && await store0.claimOnce(b.user_id, `birthday-post:${tomorrow.slice(0, 4)}`)) {
           const msg = await fetch(`https://discord.com/api/v10/channels/${env.BOT_ANNOUNCEMENTS_CHANNEL}/messages`, {
             method: "POST",
             headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
