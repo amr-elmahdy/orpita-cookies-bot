@@ -94,6 +94,19 @@ export class Gateway extends DurableObject {
   }
   async onReaction(store, r) {
     if (r.member?.user?.bot) return;
+    if (r.emoji?.name === "🍪") {
+      const msg = await fetch(`https://discord.com/api/v10/channels/${r.channel_id}/messages/${r.message_id}`,
+        { headers: { Authorization: `Bot ${this.env.DISCORD_BOT_TOKEN}` } }).then((x) => x.json()).catch(() => null);
+      const author = msg?.author?.id, giver = r.user_id;
+      if (author && !msg.author.bot && author !== giver
+          && await store.claimOnce(giver, `cookie-gift:${r.message_id}`)
+          && (await store.getCount(giver, "cookie")) >= 1) {
+        await store.add(giver, "cookie", -1, false);
+        await store.add(author, "cookie", 1, true);
+        await store.bumpGift(giver);
+        await this.dm(author, `🍪 <@${giver}> gifted you a cookie with a reaction!`);
+      }
+    }
     const total = await store.countReaction(r.message_id);
     if (total !== 10 && total !== 25) return;
     const msg = await fetch(`https://discord.com/api/v10/channels/${r.channel_id}/messages/${r.message_id}`,

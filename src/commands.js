@@ -56,6 +56,11 @@ export const commands = [
   { name: "wipe-data", description: "Founder only: wipe ALL bot data", options: [
     { name: "password", description: "Type the confirmation password", type: 3, required: true },
   ] },
+  { name: "help", description: "How the cookie economy works" },
+  { name: "reset-user", description: "Board: reset a member's cookie data", options: [
+    { name: "user", description: "Who to reset", type: 6, required: true },
+    { name: "reason", description: "Why", type: 3, required: true },
+  ] },
   { name: "profile", description: "See a profile", options: [
     { name: "user", description: "Whose profile (default yours)", type: 6, required: false },
   ] },

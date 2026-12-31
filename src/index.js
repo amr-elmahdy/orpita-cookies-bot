@@ -49,7 +49,9 @@ export default {
     if (env.DISCORD_BOT_TOKEN && env.BOT_ANNOUNCEMENTS_CHANNEL) {
       const tomorrow = cairoDate(new Date(now.getTime() + 86400000));
       for (const b of await store0.allBirthdays()) {
-        if (isCollectionDay(b.month_day, tomorrow) && b.month_day !== tomorrow.slice(5)
+        const act = await store0.getActivity(b.user_id);
+        const eligible = act.messages >= 300 && Date.now() - (act.last_at ?? 0) < 14 * 86400000;
+        if (eligible && isCollectionDay(b.month_day, tomorrow) && b.month_day !== tomorrow.slice(5)
             && await store0.claimOnce(b.user_id, `birthday-post:${tomorrow.slice(0, 4)}`)) {
           const msg = await fetch(`https://discord.com/api/v10/channels/${env.BOT_ANNOUNCEMENTS_CHANNEL}/messages`, {
             method: "POST",
@@ -278,6 +280,33 @@ export default {
         body: JSON.stringify({ content: `\`[${new Date().toISOString()}] WIPE_ALL by=${userId}\`` }),
       }).catch(() => {});
       return Response.json({ type: 4, data: { content: "🦑 All data wiped. Fresh start!", flags: 64 } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "help") {
+      return Response.json({ type: 4, data: { flags: 64, embeds: [{
+        title: "🦑 Cookie Economy",
+        description: "اجمع الكوكيز واصعد الرتب من جعان لحد إله الرامن!",
+        color: 10181046,
+        fields: [
+          { name: "🍪 Earn", value: "/daily every day (streak = more)\n50 messages = 1 🍪\nShare work = 🥛 Milk daily\n10 reactions = 🥛, 25 = 🍵\nRandom drops — grab fast!\nReact 🍪 on a post to gift a cookie" },
+          { name: "🎁 Spend & trade", value: "/give to friends\n/shop buy/sell (craft up to Pretzel)\n/steal an item — risk the fine!" },
+          { name: "🎂 Birthday", value: "/birthday set — friends fill your cake to 1000 for a Birthday Cake! (300+ messages, active members)" },
+          { name: "📊 You", value: "/balance · /profile · /leaderboard" },
+        ],
+      }] } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "reset-user") {
+      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const roles = interaction.member?.roles ?? [];
+      if (!GRANT_ROLES.some((r) => roles.includes(r.roleId)))
+        return Response.json({ type: 4, data: { content: "⚠️ Only board members can reset.", flags: 64 } });
+      await storeFromEnv(env).resetUser(opts.user);
+      if (env.DISCORD_BOT_TOKEN) await fetch("https://discord.com/api/v10/channels/1587677567748669490/messages", {
+        method: "POST",
+        headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ content: `\`[${new Date().toISOString()}] RESET_USER by=${userId} target=${opts.user} reason="${opts.reason}"\`` }),
+      }).catch(() => {});
+      return Response.json({ type: 4, data: { content: `🦑 Reset <@${opts.user}>.`, flags: 64 } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },

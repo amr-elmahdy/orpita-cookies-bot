@@ -31,6 +31,17 @@ export class Inventory extends DurableObject {
       "CREATE TABLE IF NOT EXISTS collections (user_id TEXT, year TEXT, total INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, year))"
     );
   }
+  async getActivity(userId) {
+    try {
+      const rows = [...this.sql.exec("SELECT messages, last_at FROM activity WHERE user_id=?", userId)];
+      return rows[0] ?? { messages: 0, last_at: 0 };
+    } catch { return { messages: 0, last_at: 0 }; }
+  }
+  async resetUser(userId) {
+    for (const t of ["inventory","daily","ledger","stats","steal_attempts","protection","collections","grants"]) {
+      try { this.sql.exec(`DELETE FROM ${t} WHERE user_id=?`, userId); } catch {}
+    }
+  }
   async wipeAll() {
     for (const t of ["inventory","daily","ledger","payouts","stats","steal_attempts","protection","birthdays","collections","pinned_birthdays","activity","claims","reaction_counts","drop_state","grants"]) {
       try { this.sql.exec(`DELETE FROM ${t}`); } catch {}
@@ -169,6 +180,8 @@ export function storeFromEnv(env) {
   return {
     getCount: (u, i) => stub.getCount(u, i),
     wipeAll: () => stub.wipeAll(),
+    getActivity: (u) => stub.getActivity(u),
+    resetUser: (u) => stub.resetUser(u),
     add: (u, i, d, w) => stub.add(u, i, d, w),
     ledgerBetween: (a, b) => stub.ledgerBetween(a, b),
     markPayout: (w) => stub.markPayout(w),
