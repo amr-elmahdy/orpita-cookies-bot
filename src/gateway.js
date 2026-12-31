@@ -12,7 +12,7 @@ export const CHANNELS = {
 const INTENTS = 1 | 2 | 512 | 1024 | 32768;
 
 export class Gateway extends DurableObject {
-  constructor(ctx, env) { this.ctx = ctx; this.env = env; this.ws = null; this.seq = null; this.hb = null; }
+  constructor(ctx, env) { super(ctx, env); this.ctx = ctx; this.env = env; this.ws = null; this.seq = null; this.hb = null; }
   async fetch() { await this.connect(); return new Response("gateway"); }
   async alarm() { if (!this.ws) await this.connect(); }
   store() {
