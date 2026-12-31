@@ -1,3 +1,4 @@
+import { pong } from "./pong.js";
 // Orpita Cookie Bot — /ping, /give, /balance
 // Discord Interactions endpoint on Cloudflare Workers (no gateway, no server).
 // Secret (Worker secret, never committed): DISCORD_PUBLIC_KEY.
@@ -23,9 +24,6 @@ async function verify(request, body, publicKey) {
   return crypto.subtle.verify("Ed25519", key, hex(sig), new TextEncoder().encode(ts + body));
 }
 
-export function pong(startedAt, now = performance.now()) {
-  return `🏓 Pong! : ${Math.max(0, now - startedAt).toFixed(1)}ms`;
-}
 
 export { Gateway } from "./gateway.js";
 export default {
