@@ -1,5 +1,6 @@
+import { DurableObject } from "cloudflare:workers";
 // Inventory stored in a Durable Object (SQLite-backed, free plan).
-export class Inventory {
+export class Inventory extends DurableObject {
   constructor(state) {
     this.sql = state.storage.sql;
     this.sql.exec(

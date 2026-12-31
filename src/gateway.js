@@ -1,3 +1,4 @@
+import { DurableObject } from "cloudflare:workers";
 // Persistent Discord gateway in a Durable Object (approved architecture).
 // Rewards: 50 msgs = 1 cookie (DM), showcase attachment = Milk once/day,
 // reactions on a message: 10 = Milk, 25 = Tea (once per message),
@@ -10,7 +11,7 @@ export const CHANNELS = {
 };
 const INTENTS = 1 | 2 | 512 | 1024 | 32768;
 
-export class Gateway {
+export class Gateway extends DurableObject {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; this.ws = null; this.seq = null; this.hb = null; }
   async fetch() { await this.connect(); return new Response("gateway"); }
   async alarm() { if (!this.ws) await this.connect(); }
