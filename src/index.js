@@ -26,9 +26,13 @@ export function pong(startedAt, now = performance.now()) {
   return `🏓 Pong! : ${Math.max(0, now - startedAt).toFixed(1)}ms`;
 }
 
+export { Gateway } from "./gateway.js";
 export default {
   async scheduled(event, env) {
     const now = new Date(event.scheduledTime);
+    // Keep the persistent gateway alive.
+    const gw = env.GATEWAY.get(env.GATEWAY.idFromName("global"));
+    await gw.fetch("https://gateway/connect").catch(() => {});
     const store0 = storeFromEnv(env);
     // Post birthday collection interfaces the day before, pinned.
     if (env.DISCORD_BOT_TOKEN && env.BOT_ANNOUNCEMENTS_CHANNEL) {

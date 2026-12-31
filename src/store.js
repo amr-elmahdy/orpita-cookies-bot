@@ -114,6 +114,27 @@ export class Inventory {
     this.sql.exec("CREATE TABLE IF NOT EXISTS pinned_birthdays (user_id TEXT PRIMARY KEY, message_id TEXT)");
     this.sql.exec("INSERT INTO pinned_birthdays (user_id,message_id) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET message_id=excluded.message_id", userId, messageId);
   }
+  async countMessage(userId) {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS activity (user_id TEXT PRIMARY KEY, messages INTEGER NOT NULL DEFAULT 0, last_at INTEGER)");
+    this.sql.exec("INSERT INTO activity (user_id,messages,last_at) VALUES (?,1,?) ON CONFLICT(user_id) DO UPDATE SET messages=messages+1,last_at=excluded.last_at", userId, Date.now());
+    return [...this.sql.exec("SELECT messages FROM activity WHERE user_id=?", userId)][0].messages;
+  }
+  async claimOnce(userId, key) {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS claims (user_id TEXT, key TEXT, PRIMARY KEY (user_id,key))");
+    const before = [...this.sql.exec("SELECT 1 FROM claims WHERE user_id=? AND key=?", userId, key)].length;
+    if (before) return false;
+    this.sql.exec("INSERT INTO claims (user_id,key) VALUES (?,?)", userId, key);
+    return true;
+  }
+  async claimDaily(userId, key) {
+    const day = new Date().toISOString().slice(0, 10);
+    return this.claimOnce(userId, `${key}:${day}`);
+  }
+  async countReaction(messageId) {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS reaction_counts (message_id TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)");
+    this.sql.exec("INSERT INTO reaction_counts (message_id,count) VALUES (?,1) ON CONFLICT(message_id) DO UPDATE SET count=count+1", messageId);
+    return [...this.sql.exec("SELECT count FROM reaction_counts WHERE message_id=?", messageId)][0].count;
+  }
   async all(userId) {
     return [...this.sql.exec("SELECT item_id, count FROM inventory WHERE user_id=? AND count>0", userId)];
   }
