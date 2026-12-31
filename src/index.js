@@ -8,6 +8,7 @@ import { claimDaily, cairoDate } from "./daily.js";
 import { rankWeekly, leaderboardMessage, weekWindow, isPayoutTime, WEEKLY_REWARDS } from "./leaderboard.js";
 import { profileEmbed } from "./profile.js";
 import { craft, sell, shopMessage } from "./shop.js";
+import { steal } from "./steal.js";
 export { Inventory } from "./store.js";
 
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
@@ -108,13 +109,23 @@ export default {
       }
       const store = storeFromEnv(env);
       const quantity = opts.quantity ?? 1;
-      const r = opts.action === "craft"
+      const r = opts.action === "buy"
         ? await craft({ store, userId, itemId: opts.item, quantity })
         : await sell({ store, userId, itemId: opts.item, quantity });
       if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
-      const content = opts.action === "craft"
-        ? `<@${userId}> crafted ${quantity} ${r.item.emoji} ${r.item.name}!`
+      const content = opts.action === "buy"
+        ? `<@${userId}> bought ${quantity} ${r.item.emoji} ${r.item.name}!`
         : `<@${userId}> sold ${quantity} ${r.item.emoji} ${r.item.name} for ${r.cookies} 🍪!`;
+      return Response.json({ type: 4, data: { content } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "steal") {
+      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const r = await steal({ store: storeFromEnv(env), fromId: userId, toId: opts.user, itemId: opts.item, today: cairoDate() });
+      if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
+      const content = r.success
+        ? `🦑 <@${userId}> stole ${r.item.emoji} ${r.item.name} from <@${opts.user}>! (${r.chance.toFixed(0)}% chance)`
+        : `🚨 <@${userId}> got caught stealing ${r.item.emoji} ${r.item.name} from <@${opts.user}> and paid ${r.fine} 🍪 fine! (${r.chance.toFixed(0)}% chance)`;
       return Response.json({ type: 4, data: { content } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });

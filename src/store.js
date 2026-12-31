@@ -17,6 +17,12 @@ export class Inventory {
     this.sql.exec(
       "CREATE TABLE IF NOT EXISTS stats (user_id TEXT PRIMARY KEY, gifts_given INTEGER NOT NULL DEFAULT 0, best_streak INTEGER NOT NULL DEFAULT 0)"
     );
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS steal_attempts (user_id TEXT, day TEXT, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day))"
+    );
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS protection (user_id TEXT PRIMARY KEY, until INTEGER NOT NULL)"
+    );
   }
   async getCount(userId, itemId) {
     const rows = [...this.sql.exec("SELECT count FROM inventory WHERE user_id=? AND item_id=?", userId, itemId)];
@@ -60,6 +66,20 @@ export class Inventory {
     const rows = [...this.sql.exec("SELECT gifts_given, best_streak FROM stats WHERE user_id=?", userId)];
     return rows[0] ? { giftsGiven: rows[0].gifts_given, bestStreak: rows[0].best_streak } : { giftsGiven: 0, bestStreak: 0 };
   }
+  async stealAttemptsToday(userId, day) {
+    const rows = [...this.sql.exec("SELECT count FROM steal_attempts WHERE user_id=? AND day=?", userId, day)];
+    return rows[0]?.count ?? 0;
+  }
+  async recordStealAttempt(userId, day) {
+    this.sql.exec("INSERT INTO steal_attempts (user_id,day,count) VALUES (?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET count=count+1", userId, day);
+  }
+  async protectedUntil(userId) {
+    const rows = [...this.sql.exec("SELECT until FROM protection WHERE user_id=?", userId)];
+    return rows[0]?.until ?? 0;
+  }
+  async setProtection(userId, until) {
+    this.sql.exec("INSERT INTO protection (user_id,until) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET until=excluded.until", userId, until);
+  }
   async all(userId) {
     return [...this.sql.exec("SELECT item_id, count FROM inventory WHERE user_id=? AND count>0", userId)];
   }
@@ -75,6 +95,10 @@ export function storeFromEnv(env) {
     bumpGift: (u) => stub.bumpGift(u),
     bumpBestStreak: (u, s) => stub.bumpBestStreak(u, s),
     getStats: (u) => stub.getStats(u),
+    stealAttemptsToday: (u, d) => stub.stealAttemptsToday(u, d),
+    recordStealAttempt: (u, d) => stub.recordStealAttempt(u, d),
+    protectedUntil: (u) => stub.protectedUntil(u),
+    setProtection: (u, t) => stub.setProtection(u, t),
     all: (u) => stub.all(u),
     getDaily: (u) => stub.getDaily(u),
     setDaily: (u, s, d) => stub.setDaily(u, s, d),

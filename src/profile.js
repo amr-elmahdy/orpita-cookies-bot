@@ -1,14 +1,7 @@
 import { ITEMS, itemById } from "./items.js";
 
-export const TITLES = [
-  { min: 10000, title: "إله الرامن" },
-  { min: 5000, title: "أسطورة العسل" },
-  { min: 1000, title: "ملك البريتزل" },
-  { min: 250, title: "تاجر الشاي" },
-  { min: 50, title: "صياد كوكيز" },
-  { min: 0, title: "جعان" },
-];
-export const titleFor = (value) => TITLES.find((t) => value >= t.min).title;
+import { rankFor } from "./steal.js";
+export const titleFor = (value) => rankFor(value).title;
 
 export function profileEmbed({ userId, username, avatarUrl, inventory, streak, bestStreak, giftsGiven, weeklyRank, weeklyValue }) {
   const rows = inventory.filter((r) => r.count > 0)

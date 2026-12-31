@@ -4,9 +4,9 @@ import { titleFor, profileEmbed } from "../src/profile.js";
 
 test("titles by value", () => {
   assert.equal(titleFor(0), "جعان");
-  assert.equal(titleFor(50), "صياد كوكيز");
-  assert.equal(titleFor(1250), "ملك البريتزل");
-  assert.equal(titleFor(10000), "إله الرامن");
+  assert.equal(titleFor(25), "صياد كوكيز");
+  assert.equal(titleFor(500), "ملك البريتزل");
+  assert.equal(titleFor(5000), "إله الرامن");
 });
 
 test("embed value and rarest", () => {
