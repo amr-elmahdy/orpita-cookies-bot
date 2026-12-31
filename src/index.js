@@ -6,6 +6,7 @@ import { ITEMS } from "./items.js";
 import { storeFromEnv } from "./store.js";
 import { claimDaily, cairoDate } from "./daily.js";
 import { rankWeekly, leaderboardMessage, weekWindow, isPayoutTime, WEEKLY_REWARDS } from "./leaderboard.js";
+import { profileEmbed } from "./profile.js";
 export { Inventory } from "./store.js";
 
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
@@ -48,7 +49,9 @@ export default {
     if (interaction.type === 2 && interaction.data?.name === "give") {
       const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
       const fromId = interaction.member?.user?.id ?? interaction.user?.id;
-      const r = await give({ store: storeFromEnv(env), fromId, toId: opts.user, itemId: opts.item ?? "cookie", quantity: opts.quantity ?? 1 });
+      const store = storeFromEnv(env);
+      const r = await give({ store, fromId, toId: opts.user, itemId: opts.item ?? "cookie", quantity: opts.quantity ?? 1 });
+      if (r.ok) await store.bumpGift(fromId);
       return Response.json({ type: 4, data: r.ok
         ? { content: giveMessage(fromId, opts.user, r.item, r.quantity) }
         : { content: r.error, flags: 64 } });
@@ -66,6 +69,7 @@ export default {
       const r = claimDaily(await store.getDaily(userId), cairoDate());
       if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
       await store.setDaily(userId, r.streak, r.lastClaim);
+      await store.bumpBestStreak(userId, r.streak);
       await store.add(userId, "cookie", r.cookies);
       return Response.json({ type: 4, data: { content: `<@${userId}> claimed ${r.cookies} 🍪 Cookie${r.cookies > 1 ? "s" : ""}! Streak: ${r.streak} day${r.streak > 1 ? "s" : ""} 🔥` } });
     }
@@ -75,6 +79,25 @@ export default {
       const { start, end } = weekWindow();
       const ranked = rankWeekly(await store.ledgerBetween(start, end));
       return Response.json({ type: 4, data: { content: leaderboardMessage(ranked, userId) } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "profile") {
+      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const targetId = opts.user ?? interaction.member?.user?.id ?? interaction.user?.id;
+      const target = interaction.data.resolved?.users?.[targetId] ?? interaction.member?.user ?? interaction.user;
+      const store = storeFromEnv(env);
+      const [inventory, daily, stats] = await Promise.all([store.all(targetId), store.getDaily(targetId), store.getStats(targetId)]);
+      const { start, end } = weekWindow();
+      const ranked = rankWeekly(await store.ledgerBetween(start, end));
+      const idx = ranked.findIndex((e) => e.userId === targetId);
+      const embed = profileEmbed({
+        userId: targetId,
+        username: target?.global_name ?? target?.username ?? "Member",
+        avatarUrl: target?.avatar ? `https://cdn.discordapp.com/avatars/${targetId}/${target.avatar}.png` : null,
+        inventory, streak: daily?.streak ?? 0, bestStreak: Math.max(stats.bestStreak, daily?.streak ?? 0),
+        giftsGiven: stats.giftsGiven,
+        weeklyRank: idx >= 0 ? idx + 1 : null, weeklyValue: idx >= 0 ? ranked[idx].value : 0,
+      });
+      return Response.json({ type: 4, data: { embeds: [embed] } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },

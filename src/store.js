@@ -14,6 +14,9 @@ export class Inventory {
     this.sql.exec(
       "CREATE TABLE IF NOT EXISTS payouts (week_start INTEGER PRIMARY KEY, done_at INTEGER)"
     );
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS stats (user_id TEXT PRIMARY KEY, gifts_given INTEGER NOT NULL DEFAULT 0, best_streak INTEGER NOT NULL DEFAULT 0)"
+    );
   }
   async getCount(userId, itemId) {
     const rows = [...this.sql.exec("SELECT count FROM inventory WHERE user_id=? AND item_id=?", userId, itemId)];
@@ -47,6 +50,16 @@ export class Inventory {
       userId, streak, lastClaim
     );
   }
+  async bumpGift(userId) {
+    this.sql.exec("INSERT INTO stats (user_id,gifts_given) VALUES (?,1) ON CONFLICT(user_id) DO UPDATE SET gifts_given=gifts_given+1", userId);
+  }
+  async bumpBestStreak(userId, streak) {
+    this.sql.exec("INSERT INTO stats (user_id,best_streak) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET best_streak=MAX(best_streak,excluded.best_streak)", userId, streak);
+  }
+  async getStats(userId) {
+    const rows = [...this.sql.exec("SELECT gifts_given, best_streak FROM stats WHERE user_id=?", userId)];
+    return rows[0] ? { giftsGiven: rows[0].gifts_given, bestStreak: rows[0].best_streak } : { giftsGiven: 0, bestStreak: 0 };
+  }
   async all(userId) {
     return [...this.sql.exec("SELECT item_id, count FROM inventory WHERE user_id=? AND count>0", userId)];
   }
@@ -59,6 +72,9 @@ export function storeFromEnv(env) {
     add: (u, i, d, w) => stub.add(u, i, d, w),
     ledgerBetween: (a, b) => stub.ledgerBetween(a, b),
     markPayout: (w) => stub.markPayout(w),
+    bumpGift: (u) => stub.bumpGift(u),
+    bumpBestStreak: (u, s) => stub.bumpBestStreak(u, s),
+    getStats: (u) => stub.getStats(u),
     all: (u) => stub.all(u),
     getDaily: (u) => stub.getDaily(u),
     setDaily: (u, s, d) => stub.setDaily(u, s, d),

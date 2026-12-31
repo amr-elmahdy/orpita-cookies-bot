@@ -17,4 +17,7 @@ export const commands = [
   { name: "balance", description: "See what you have" },
   { name: "daily", description: "Claim your daily cookies" },
   { name: "leaderboard", description: "Weekly leaderboard" },
+  { name: "profile", description: "See a profile", options: [
+    { name: "user", description: "Whose profile (default yours)", type: 6, required: false },
+  ] },
 ];
