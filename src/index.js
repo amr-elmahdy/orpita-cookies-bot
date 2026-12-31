@@ -9,7 +9,7 @@ import { rankWeekly, leaderboardMessage, weekWindow, isPayoutTime, WEEKLY_REWARD
 import { profileEmbed } from "./profile.js";
 import { craft, sell, shopMessage } from "./shop.js";
 import { steal } from "./steal.js";
-import { contribute, settleCollection, isCollectionDay } from "./birthday.js";
+import { contribute, settleCollection, isCollectionDay, collectionEmbed, collectionButtons } from "./birthday.js";
 export { Inventory } from "./store.js";
 
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
@@ -147,11 +147,17 @@ export default {
         await store.setBirthday(userId, md);
         return Response.json({ type: 4, data: { content: `🎂 Birthday set to ${md}. Collection opens the day before!`, flags: 64 } });
       }
-      if (!opts.user || !opts.item) return Response.json({ type: 4, data: { content: "⚠️ Choose who and what.", flags: 64 } });
-      const r = await contribute({ store, fromId: userId, toId: opts.user, itemId: opts.item, today: cairoDate() });
+      if (!opts.user) return Response.json({ type: 4, data: { content: "⚠️ Choose who.", flags: 64 } });
+      const total = await store.getCollection(opts.user, cairoDate().slice(0, 4));
+      return Response.json({ type: 4, data: { embeds: [collectionEmbed(opts.user, total)], components: collectionButtons(opts.user) } });
+    }
+    if (interaction.type === 3 && interaction.data?.custom_id?.startsWith("birthday:")) {
+      const [, itemId, toId] = interaction.data.custom_id.split(":");
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const store = storeFromEnv(env);
+      const r = await contribute({ store, fromId: userId, toId, itemId, today: cairoDate() });
       if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
-      const bar = "█".repeat(Math.min(10, Math.floor(r.total / 100))) + "░".repeat(Math.max(0, 10 - Math.floor(r.total / 100)));
-      return Response.json({ type: 4, data: { content: `🎂 <@${userId}> contributed ${r.amount} to <@${opts.user}>'s cake! ${bar} ${r.total}/${r.goal}${r.complete ? " — COMPLETE! 🎉" : ""}` } });
+      return Response.json({ type: 7, data: { embeds: [collectionEmbed(toId, r.total)], components: collectionButtons(toId) } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },

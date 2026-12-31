@@ -42,3 +42,19 @@ export async function settleCollection({ store, userId, year }) {
   if (payout > 0) await store.add(userId, "cookie", payout, false);
   return { cake: false, total, payout, eaten: total - payout };
 }
+
+export function collectionEmbed(userId, total) {
+  const filled = Math.min(10, Math.floor(total / 100));
+  const bar = "█".repeat(filled) + "░".repeat(10 - filled);
+  return {
+    title: "🎂 Birthday Cake Collection",
+    description: `Collecting for <@${userId}>\n${bar} **${total}/${GOAL}**${total >= GOAL ? "\n🎉 COMPLETE!" : ""}`,
+    color: 0xec4899,
+  };
+}
+export function collectionButtons(userId) {
+  return [{ type: 1, components: [
+    { type: 2, style: 1, label: "🧁 Cupcake — 50", custom_id: `birthday:cupcake:${userId}` },
+    { type: 2, style: 3, label: "🍰 Cake Slice — 100", custom_id: `birthday:cake_slice:${userId}` },
+  ]}];
+}
