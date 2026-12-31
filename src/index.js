@@ -1,3 +1,4 @@
+import { squid } from "./personality.js";
 import { pong } from "./pong.js";
 // Orpita Cookie Bot — /ping, /give, /balance
 // Discord Interactions endpoint on Cloudflare Workers (no gateway, no server).
@@ -123,7 +124,7 @@ export default {
       await store.setDaily(userId, r.streak, r.lastClaim);
       await store.bumpBestStreak(userId, r.streak);
       await store.add(userId, "cookie", r.cookies);
-      return Response.json({ type: 4, data: { content: `<@${userId}> claimed ${r.cookies} 🍪 Cookie${r.cookies > 1 ? "s" : ""}! Streak: ${r.streak} day${r.streak > 1 ? "s" : ""} 🔥` } });
+      return Response.json({ type: 4, data: { content: `<@${userId}> claimed ${r.cookies} 🍪 Cookie${r.cookies > 1 ? "s" : ""}! Streak: ${r.streak} day${r.streak > 1 ? "s" : ""} 🔥\n${squid.daily()}` } });
     }
     if (interaction.type === 2 && interaction.data?.name === "leaderboard") {
       const userId = interaction.member?.user?.id ?? interaction.user?.id;
@@ -174,8 +175,8 @@ export default {
       const r = await steal({ store: storeFromEnv(env), fromId: userId, toId: opts.user, itemId: opts.item, today: cairoDate() });
       if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
       const content = r.success
-        ? `🦑 <@${userId}> stole ${r.item.emoji} ${r.item.name} from <@${opts.user}>! (${r.chance.toFixed(0)}% chance)`
-        : `🚨 <@${userId}> got caught stealing ${r.item.emoji} ${r.item.name} from <@${opts.user}> and paid ${r.fine} 🍪 fine! (${r.chance.toFixed(0)}% chance)`;
+        ? `🦑 <@${userId}> stole ${r.item.emoji} ${r.item.name} from <@${opts.user}>! (${r.chance.toFixed(0)}% chance)\n${squid.stealWin()}`
+        : `🚨 <@${userId}> got caught stealing ${r.item.emoji} ${r.item.name} from <@${opts.user}> and paid ${r.fine} 🍪 fine! (${r.chance.toFixed(0)}% chance)\n${squid.stealFail()}`;
       return Response.json({ type: 4, data: { content } });
     }
     if (interaction.type === 2 && interaction.data?.name === "birthday") {
@@ -207,7 +208,7 @@ export default {
       const won = await store.claimOnce("drop", dropId);
       if (!won) return Response.json({ type: 4, data: { content: "⚠️ Too late, someone grabbed it!", flags: 64 } });
       await store.add(userId, item, 1, true);
-      return Response.json({ type: 7, data: { content: `🎁 <@${userId}> grabbed the ${item}!`, components: [] } });
+      return Response.json({ type: 7, data: { content: `🎁 <@${userId}> grabbed the ${item}! 🦑 بالهنا والشفا!`, components: [] } });
     }
     if (interaction.type === 2 && interaction.data?.name === "grant") {
       const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
@@ -215,7 +216,7 @@ export default {
       const r = await grant({ store: storeFromEnv(env), fromId: userId, memberRoles: interaction.member?.roles ?? [],
         toId: opts.user, itemId: opts.item, quantity: opts.quantity ?? 1, reason: opts.reason, today: cairoDate() });
       if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
-      const announcement = `🏆 <@${userId}> granted ${r.quantity} ${r.item.emoji} ${r.item.name} to <@${opts.user}> — ${r.reason}`;
+      const announcement = `${squid.grant()}\n🏆 <@${userId}> granted ${r.quantity} ${r.item.emoji} ${r.item.name} to <@${opts.user}> — ${r.reason}`;
       if (env.DISCORD_BOT_TOKEN) {
         for (const channel of [env.BOT_ANNOUNCEMENTS_CHANNEL, "1587677567748669490"]) {
           if (!channel) continue;

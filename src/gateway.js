@@ -1,3 +1,4 @@
+import { squid } from "./personality.js";
 import { DurableObject } from "cloudflare:workers";
 // Persistent Discord gateway in a Durable Object (approved architecture).
 // Rewards: 50 msgs = 1 cookie (DM), showcase attachment = Milk once/day,
@@ -56,7 +57,7 @@ export class Gateway extends DurableObject {
     if (m.t === "MESSAGE_REACTION_ADD") await this.onReaction(store, m.d);
     if (m.t === "GUILD_MEMBER_ADD") {
       await this.api(`/channels/${CHANNELS.welcome}/messages`,
-        { content: `👋 Welcome <@${m.d.user.id}> to Orpita! Introduce yourself in <#${CHANNELS.introduce}> and get 50 🍪` });
+        { content: `👋 Welcome <@${m.d.user.id}> to Orpita! Introduce yourself in <#${CHANNELS.introduce}> and get 50 🍪\n${squid.welcome()}` });
     }
   }
   async onChat(store, msg) {
@@ -82,7 +83,7 @@ export class Gateway extends DurableObject {
       const item = roll < 0.005 ? "tea" : roll < 0.05 ? "milk" : "cookie";
       const emoji = { cookie: "🍪", milk: "🥛", tea: "🍵" }[item];
       await this.api(`/channels/${msg.channel_id}/messages`, {
-        content: `🎁 A wild ${emoji} ${item} dropped! First to grab it wins!`,
+        content: `${squid.drop()}\n🎁 A wild ${emoji} ${item} dropped! First to grab it wins!`,
         components: [{ type: 1, components: [{ type: 2, style: 3, label: `Grab ${emoji}`, custom_id: `drop:${item}:${Date.now()}` }] }],
       });
     }
