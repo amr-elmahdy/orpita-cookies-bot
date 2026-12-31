@@ -9,6 +9,7 @@ import { rankWeekly, leaderboardMessage, weekWindow, isPayoutTime, WEEKLY_REWARD
 import { profileEmbed } from "./profile.js";
 import { craft, sell, shopMessage } from "./shop.js";
 import { steal } from "./steal.js";
+import { contribute, settleCollection, isCollectionDay } from "./birthday.js";
 export { Inventory } from "./store.js";
 
 const hex = (s) => Uint8Array.from(s.match(/../g).map((b) => parseInt(b, 16)));
@@ -28,6 +29,14 @@ export function pong(startedAt, now = performance.now()) {
 export default {
   async scheduled(event, env) {
     const now = new Date(event.scheduledTime);
+    // Settle birthday collections the day after the birthday.
+    const today = cairoDate(now);
+    const store0 = storeFromEnv(env);
+    for (const c of await store0.allCollections()) {
+      if (!isCollectionDay(c.month_day, today)) {
+        await settleCollection({ store: store0, userId: c.user_id, year: c.year });
+      }
+    }
     if (!isPayoutTime(now)) return;
     const store = storeFromEnv(env);
     const { start, end } = weekWindow(new Date(now.getTime() - 60000));
@@ -127,6 +136,22 @@ export default {
         ? `🦑 <@${userId}> stole ${r.item.emoji} ${r.item.name} from <@${opts.user}>! (${r.chance.toFixed(0)}% chance)`
         : `🚨 <@${userId}> got caught stealing ${r.item.emoji} ${r.item.name} from <@${opts.user}> and paid ${r.fine} 🍪 fine! (${r.chance.toFixed(0)}% chance)`;
       return Response.json({ type: 4, data: { content } });
+    }
+    if (interaction.type === 2 && interaction.data?.name === "birthday") {
+      const opts = Object.fromEntries((interaction.data.options ?? []).map((o) => [o.name, o.value]));
+      const userId = interaction.member?.user?.id ?? interaction.user?.id;
+      const store = storeFromEnv(env);
+      if (opts.action === "set") {
+        if (!opts.day || !opts.month) return Response.json({ type: 4, data: { content: "⚠️ Give day and month.", flags: 64 } });
+        const md = `${String(opts.month).padStart(2, "0")}-${String(opts.day).padStart(2, "0")}`;
+        await store.setBirthday(userId, md);
+        return Response.json({ type: 4, data: { content: `🎂 Birthday set to ${md}. Collection opens the day before!`, flags: 64 } });
+      }
+      if (!opts.user || !opts.item) return Response.json({ type: 4, data: { content: "⚠️ Choose who and what.", flags: 64 } });
+      const r = await contribute({ store, fromId: userId, toId: opts.user, itemId: opts.item, today: cairoDate() });
+      if (!r.ok) return Response.json({ type: 4, data: { content: r.error, flags: 64 } });
+      const bar = "█".repeat(Math.min(10, Math.floor(r.total / 100))) + "░".repeat(Math.max(0, 10 - Math.floor(r.total / 100)));
+      return Response.json({ type: 4, data: { content: `🎂 <@${userId}> contributed ${r.amount} to <@${opts.user}>'s cake! ${bar} ${r.total}/${r.goal}${r.complete ? " — COMPLETE! 🎉" : ""}` } });
     }
     return Response.json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
   },

@@ -16,6 +16,6 @@ export const ITEMS = [
   { id: "ramen", emoji: "🍜", name: "Ramen", value: 10000 },
 ];
 
-export const BIRTHDAY_CAKE = { id: "birthday_cake", emoji: "🎂", name: "Birthday Cake", slicesNeeded: 10 };
+export const BIRTHDAY_CAKE = { id: "birthday_cake", emoji: "🎂", name: "Birthday Cake", value: 1000, birthday: true, slicesNeeded: 10 };
 
-export const itemById = (id) => ITEMS.find((i) => i.id === id) ?? null;
+export const itemById = (id) => ITEMS.find((i) => i.id === id) ?? (id === BIRTHDAY_CAKE.id ? BIRTHDAY_CAKE : null);

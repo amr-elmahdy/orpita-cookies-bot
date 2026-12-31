@@ -23,6 +23,12 @@ export class Inventory {
     this.sql.exec(
       "CREATE TABLE IF NOT EXISTS protection (user_id TEXT PRIMARY KEY, until INTEGER NOT NULL)"
     );
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS birthdays (user_id TEXT PRIMARY KEY, month_day TEXT NOT NULL)"
+    );
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS collections (user_id TEXT, year TEXT, total INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, year))"
+    );
   }
   async getCount(userId, itemId) {
     const rows = [...this.sql.exec("SELECT count FROM inventory WHERE user_id=? AND item_id=?", userId, itemId)];
@@ -80,6 +86,27 @@ export class Inventory {
   async setProtection(userId, until) {
     this.sql.exec("INSERT INTO protection (user_id,until) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET until=excluded.until", userId, until);
   }
+  async setBirthday(userId, monthDay) {
+    this.sql.exec("INSERT INTO birthdays (user_id,month_day) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET month_day=excluded.month_day", userId, monthDay);
+  }
+  async getBirthday(userId) {
+    const rows = [...this.sql.exec("SELECT month_day FROM birthdays WHERE user_id=?", userId)];
+    return rows[0]?.month_day ?? null;
+  }
+  async addCollection(userId, year, amount) {
+    this.sql.exec("INSERT INTO collections (user_id,year,total) VALUES (?,?,?) ON CONFLICT(user_id,year) DO UPDATE SET total=total+excluded.total", userId, year, amount);
+    return this.getCollection(userId, year);
+  }
+  async getCollection(userId, year) {
+    const rows = [...this.sql.exec("SELECT total FROM collections WHERE user_id=? AND year=?", userId, year)];
+    return rows[0]?.total ?? 0;
+  }
+  async clearCollection(userId, year) {
+    this.sql.exec("DELETE FROM collections WHERE user_id=? AND year=?", userId, year);
+  }
+  async allCollections() {
+    return [...this.sql.exec("SELECT c.user_id, c.year, c.total, b.month_day FROM collections c JOIN birthdays b ON b.user_id=c.user_id")];
+  }
   async all(userId) {
     return [...this.sql.exec("SELECT item_id, count FROM inventory WHERE user_id=? AND count>0", userId)];
   }
@@ -99,6 +126,12 @@ export function storeFromEnv(env) {
     recordStealAttempt: (u, d) => stub.recordStealAttempt(u, d),
     protectedUntil: (u) => stub.protectedUntil(u),
     setProtection: (u, t) => stub.setProtection(u, t),
+    setBirthday: (u, m) => stub.setBirthday(u, m),
+    getBirthday: (u) => stub.getBirthday(u),
+    addCollection: (u, y, a) => stub.addCollection(u, y, a),
+    getCollection: (u, y) => stub.getCollection(u, y),
+    clearCollection: (u, y) => stub.clearCollection(u, y),
+    allCollections: () => stub.allCollections(),
     all: (u) => stub.all(u),
     getDaily: (u) => stub.getDaily(u),
     setDaily: (u, s, d) => stub.setDaily(u, s, d),

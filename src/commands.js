@@ -30,6 +30,17 @@ export const commands = [
     { name: "item", description: "Which item", type: 3, required: true,
       choices: ITEMS.filter((i) => !i.birthday && i.value <= 250).map((i) => ({ name: `${i.emoji} ${i.name}`, value: i.id })) },
   ] },
+  { name: "birthday", description: "Set your birthday or contribute to a cake", options: [
+    { name: "action", description: "What to do", type: 3, required: true, choices: [
+      { name: "set", value: "set" }, { name: "contribute", value: "contribute" },
+    ] },
+    { name: "day", description: "Day of month", type: 4, required: false, min_value: 1, max_value: 31 },
+    { name: "month", description: "Month", type: 4, required: false, min_value: 1, max_value: 12 },
+    { name: "user", description: "Whose cake", type: 6, required: false },
+    { name: "item", description: "Cupcake (50) or Cake Slice (100)", type: 3, required: false, choices: [
+      { name: "🧁 Cupcake — 50", value: "cupcake" }, { name: "🍰 Cake Slice — 100", value: "cake_slice" },
+    ] },
+  ] },
   { name: "profile", description: "See a profile", options: [
     { name: "user", description: "Whose profile (default yours)", type: 6, required: false },
   ] },
